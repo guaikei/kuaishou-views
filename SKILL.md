@@ -1,11 +1,11 @@
 ---
-summary: 快手播放数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表，结果中点赞、播放、评论是数字。输出结构化 JSON，为内容曝光评估提供数据源，按需取回、不自动更新。适用于看视频播放量、爆款分析。触发词：快手播放数据、快手播放量查询、快手视频播放、kuaishou views、kwai play count。
-displayName: 快手播放数据｜播放量·浏览字段·播放数据·按需取回
 slug: kuaishou-views
 name: kuaishou-views
+displayName: 快手播放数据｜播放量·浏览字段·播放数据·按需取回
+summary: 快手播放数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表，结果中点赞、播放、评论是数字。输出结构化 JSON，为内容曝光评估提供数据源，按需取回、不自动更新。适用于看视频播放量、爆款分析。触发词：快手播放数据、快手播放量查询、快手视频播放、kuaishou views、kwai play count。
 description: "快手播放数据只读技能：关键词搜视频、博主作品与粉丝数据、视频评论，输出 JSON，不登录不发布。触发词：快手、Kuaishou、kwai、快手搜索、快手评论、快手博主。用户要查快手视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、B站、微博、公众号不要用本技能。"
 license: MIT
-version: 1.1.4
+version: 1.1.5
 metadata:
   openclaw:
     primaryEnv: GUAIKEI_API_TOKEN
@@ -26,6 +26,8 @@ metadata:
     - "爆款选题"
     - "竞品分析"
     - "评论舆情"
+    - "公开内容研究"
+    - "评论区洞察"
     - "快手"
     - "Kuaishou"
   schemas:
@@ -51,7 +53,7 @@ metadata:
 
 # 📷 快手播放数据｜播放量 · 浏览字段 · 播放数据 · 按需取回 (Kuaishou Views Data)
 
-给一个关键词或一条主页链接，拿回快手播放数据：关键词搜索按 --keyword 返回视频列表，结果中点赞、播放、评论是数字。输出结构化 JSON，为内容曝光评估提供数据源，按需取回、不自动更新。不登录，不发布。结果是一份 JSON。
+给一个关键词或一条链接，拿回快手公开视频、评论和博主数据。不登录，不发布。结果是一份 JSON。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**。外联与落盘边界见 [SECURITY.md](SECURITY.md)。
 
 | 你要做的事 | 用哪个命令 | 你拿到什么 |
 | --- | --- | --- |
@@ -69,6 +71,7 @@ metadata:
 3. stderr 出现「处理中」表示任务还在跑。等进程自己退出，再读 stdout 的最后一份 JSON。不要把 stderr 或整份 JSON 念给用户。
 4. 按「4. 读结果」的退出码表决定：改参数再试、告诉用户，或停止。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
 
 查询最多 20 次。间隔从 2 秒起按 2、4、8、16、32 秒增加，之后每次 60 秒，只算等待大约 15 分钟。每次请求本身还有最多 20 秒超时。宿主如果更早结束进程，按超时处理，不要立刻用同一组参数连打。
 
@@ -174,7 +177,7 @@ node "<SKILL_ROOT>/scripts/kuaishou/search-cli.js" --keyword "AI 教程" --sort 
   "message": "搜索任务完成",
   "timestamp": "2026/10/26 16:20:00",
   "request": { "command": "search", "keyword": "具身智能", "sort": 2, "time": 0, "duration": 0, "limit": 20 },
-  "metadata": { "skill_version": "1.1.4", "runtime_version": "22.22.2", "execution_time": 8421 },
+  "metadata": { "skill_version": "1.1.5", "runtime_version": "22.22.2", "execution_time": 8421 },
   "results": [{ "id": "3xabc", "caption": "..." }],
   "cost": 0.08
 }
@@ -205,8 +208,8 @@ node "<SKILL_ROOT>/scripts/kuaishou/search-cli.js" --keyword "AI 教程" --sort 
 
 ## 5. 合规
 
-只处理快手公开数据。调用时会把关键词或链接发到 `www.guaikei.com`。不上传本地文件，不登录，不发布。
+只处理快手公开数据。调用时会把关键词或链接发到 `www.guaikei.com`（HTTPS）。不上传本地文件，不登录，不发布。不采集私信与非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 成功结果默认不写文件。需要留底时加 `--save`，或设置 `GUAIKEI_ENABLE_LOG=1`，文件写到系统临时目录的 `kuaishou-guaikei/logs/`。POSIX 上权限是仅当前用户可读写；Windows 不使用这组权限位，靠临时目录本身的用户隔离。旧变量 `KS_GUAIKEI_ENABLE_LOG` 已废弃。
 
-开通 token 或人工支持：[快手播放数据说明](https://www.guaikei.com)。
+开通 token 或人工支持：[快手播放数据](https://www.guaikei.com)。
